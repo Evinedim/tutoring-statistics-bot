@@ -18,6 +18,14 @@ class ApiClient:
         if response.status_code == 404:
             raise ApiError(response.status_code, response.text)
         return response.json()
+
+    async def create_tutor(self, telegram_id: int, name: str, discipline: str):
+        response = await self._client.post(
+            "/tutors/", json={"name": name, "discipline": discipline}, headers={"X-Telegram-Id": str(telegram_id)}
+        )
+        if response.status_code == 404:
+            raise ApiError(response.status_code, response.text)
+        return response.json()
     
     async def close(self):
         await self._client.aclose()
