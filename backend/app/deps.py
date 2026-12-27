@@ -6,8 +6,8 @@ from backend.app.database import get_session
 from backend.app.models import Tutor, Student
 
 
-async def get_telegram_id(telegram_id: int = Header(...), ) -> int:
-    return telegram_id
+async def get_telegram_id(x_telegram_id: int = Header(...)) -> int:
+    return x_telegram_id
 
 async def get_current_tutor(
     telegram_id: int = Depends(get_telegram_id), 
@@ -18,7 +18,7 @@ async def get_current_tutor(
     )
     db_tutor = db_scalars.first()
     if db_tutor is None:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tutor not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tutor not found")
     return db_tutor
 
 async def get_student(

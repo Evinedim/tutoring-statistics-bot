@@ -5,7 +5,7 @@ from sqlalchemy import select
 from backend.app.database import get_session
 from backend.app.schemas import TutorCreate, TutorRead
 from backend.app.models import Tutor
-from backend.app.deps import get_telegram_id
+from backend.app.deps import get_telegram_id, get_current_tutor
 
 
 router = APIRouter(
@@ -42,3 +42,7 @@ async def get_all_tutors(session: AsyncSession = Depends(get_session)):
     )
     db_tutors = db_scalars.all()
     return db_tutors
+
+@router.get("/me", response_model=TutorRead)
+async def get_me(tutor: Tutor = Depends(get_current_tutor)):
+    return tutor

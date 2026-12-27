@@ -1,0 +1,23 @@
+import httpx
+
+
+class ApiError(Exception):
+    def __init__(self, status_code: int, detail: str):
+        self.status_code, self.detai = status_code, detail
+
+class ApiClient:
+    def __init__(self, backend_url: str, api_key: str):
+        self._client = httpx.AsyncClient(
+            base_url=backend_url, headers={"X-Api-Key": api_key}, timeout=10
+        )
+
+    async def get_me(self, telegram_id: int):
+        response = await self._client.get(
+            "/tutors/me", headers={"X-Telegram-Id": str(telegram_id)}
+        )
+        if response.status_code == 404:
+            raise ApiError(response.status_code, response.text)
+        return response.json()
+    
+    async def close(self):
+        await self._client.aclose()
