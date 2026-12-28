@@ -37,4 +37,4 @@ async def get_discipline(message: Message, state: FSMContext, api: ApiClient):
     await api.create_tutor(message.from_user.id, name, discipline)
 
     await state.clear()
-    await message.answer(f"Готово. Вы зарегистрированы!")
+    await message.answer("Готово. Вы зарегистрированы!")

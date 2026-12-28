@@ -3,7 +3,7 @@ from aiogram import Bot, Dispatcher
 
 from config import settings
 from bot.api_client import ApiClient
-from bot.handlers import common
+from bot.handlers import common, students
 
 
 async def main():
@@ -11,6 +11,7 @@ async def main():
 
     dp = Dispatcher(api=api)
     dp.include_router(common.router)
+    dp.include_router(students.router)
 
     bot = Bot(token=settings.bot_token)
     

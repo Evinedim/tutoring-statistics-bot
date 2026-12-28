@@ -5,6 +5,7 @@ class ApiError(Exception):
     def __init__(self, status_code: int, detail: str):
         self.status_code, self.detai = status_code, detail
 
+
 class ApiClient:
     def __init__(self, backend_url: str, api_key: str):
         self._client = httpx.AsyncClient(
@@ -23,9 +24,21 @@ class ApiClient:
         response = await self._client.post(
             "/tutors/", json={"name": name, "discipline": discipline}, headers={"X-Telegram-Id": str(telegram_id)}
         )
-        if response.status_code == 404:
+        if response.status_code == 400:
             raise ApiError(response.status_code, response.text)
         return response.json()
-    
+
+    async def create_student(self, telegram_id: int, name: str, grade: int):
+        response = await self._client.post(
+            "/students/", json={"name": name, "grade": grade}, headers={"X-Telegram-Id": str(telegram_id)}
+        )
+        return response.json()
+
+    async def get_all_students(self, telegram_id: int):
+        response = await self._client.get(
+            "/students/", headers={"X-Telegram-Id": str(telegram_id)}
+        )
+        return response.json()
+
     async def close(self):
         await self._client.aclose()
