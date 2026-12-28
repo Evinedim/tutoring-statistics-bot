@@ -5,8 +5,8 @@ from aiogram.fsm.context import FSMContext
 from pydantic import ValidationError
 
 from bot.keyboards import get_student_menu_kb
-from bot.api_client import ApiClient
-from bot.states import StudentCreate
+from bot.api_client import ApiClient, ApiError
+from bot.states import StudentCreate, StudentDelete
 from bot.schemas import StudentCreate as Student
 
 
@@ -45,6 +45,23 @@ async def get_grade(message: Message, api: ApiClient, state: FSMContext):
 
 
 @router.message(F.text == "Мои ученики")
-async def create_student(message: Message, api: ApiClient):
+async def get_all_student(message: Message, api: ApiClient):
     response = await api.get_all_students(message.from_user.id)
     await message.answer(f"{response}")
+
+
+@router.message(F.text == "Удалить")
+async def delete_student(message: Message, state: FSMContext):
+    await message.answer("Какой ID у ученика?")
+    await state.set_state(StudentDelete.id)
+
+@router.message(StudentDelete.id, F.text)
+async def get_id(message: Message, api: ApiClient, state: FSMContext):
+    try:
+        student_id = int(message.text)
+        await api.delete_student(message.from_user.id, student_id)
+        await message.answer(f"Ученик с ID = {student_id} удалён.")
+    except (ValueError, ApiError):
+        await message.answer("Данные введены некорретно! Попробуйте ещё раз.")
+
+    await state.clear()
