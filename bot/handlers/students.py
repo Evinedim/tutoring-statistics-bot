@@ -2,10 +2,12 @@ from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import Message
 from aiogram.fsm.context import FSMContext
+from pydantic import ValidationError
 
 from bot.keyboards import get_student_menu_kb
 from bot.api_client import ApiClient
 from bot.states import StudentCreate
+from bot.schemas import StudentCreate as Student
 
 
 router = Router()
@@ -29,12 +31,17 @@ async def get_name(message: Message, state: FSMContext):
 @router.message(StudentCreate.grade, F.text)
 async def get_grade(message: Message, api: ApiClient, state: FSMContext):
     data = await state.get_data()
-    name, grade = data["name"], int(message.text)
 
-    await api.create_student(message.from_user.id, name, grade)
+    try:
+        student = Student(
+            name=data["name"], grade=message.text
+        )
+        await api.create_student(message.from_user.id, student)
+        await message.answer("Готово. Ученик создан!")
+    except ValidationError:
+        await message.answer("Данные введены некорретно! Попробуйте ещё раз.")
 
     await state.clear()
-    await message.answer("Готово. Ученик создан!")
 
 
 @router.message(F.text == "Мои ученики")

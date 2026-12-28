@@ -1,5 +1,7 @@
 import httpx
 
+from bot.schemas import TutorCreate, StudentCreate
+
 
 class ApiError(Exception):
     def __init__(self, status_code: int, detail: str):
@@ -20,17 +22,17 @@ class ApiClient:
             raise ApiError(response.status_code, response.text)
         return response.json()
 
-    async def create_tutor(self, telegram_id: int, name: str, discipline: str):
+    async def create_tutor(self, telegram_id: int, tutor: TutorCreate):
         response = await self._client.post(
-            "/tutors/", json={"name": name, "discipline": discipline}, headers={"X-Telegram-Id": str(telegram_id)}
+            "/tutors/", json=tutor.model_dump(), headers={"X-Telegram-Id": str(telegram_id)}
         )
         if response.status_code == 400:
             raise ApiError(response.status_code, response.text)
         return response.json()
 
-    async def create_student(self, telegram_id: int, name: str, grade: int):
+    async def create_student(self, telegram_id: int, student: StudentCreate):
         response = await self._client.post(
-            "/students/", json={"name": name, "grade": grade}, headers={"X-Telegram-Id": str(telegram_id)}
+            "/students/", json=student.model_dump(), headers={"X-Telegram-Id": str(telegram_id)}
         )
         return response.json()
 

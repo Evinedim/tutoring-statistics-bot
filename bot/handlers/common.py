@@ -2,9 +2,11 @@ from aiogram import Router, F
 from aiogram.filters import Command
 from aiogram.types import Message
 from aiogram.fsm.context import FSMContext
+from pydantic import ValidationError
 
 from bot.api_client import ApiError, ApiClient
 from bot.states import Registration
+from bot.schemas import TutorCreate as Tutor
 
 
 router = Router()
@@ -32,9 +34,14 @@ async def get_name(message: Message, state: FSMContext):
 @router.message(Registration.discipline, F.text)
 async def get_discipline(message: Message, state: FSMContext, api: ApiClient):
     data = await state.get_data()
-    name, discipline = data["name"], message.text
 
-    await api.create_tutor(message.from_user.id, name, discipline)
+    try:
+        tutor = Tutor(
+            name=data["name"], discipline=message.text
+        )
+        await api.create_tutor(message.from_user.id, tutor)
+        await message.answer("Готово. Вы зарегистрированы!")
+    except ValidationError:
+        await message.answer("Данные введены некорретно! Попробуйте ещё раз.")
 
     await state.clear()
-    await message.answer("Готово. Вы зарегистрированы!")
