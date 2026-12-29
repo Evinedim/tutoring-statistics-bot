@@ -9,6 +9,3 @@ class Registration(StatesGroup):
 class StudentCreate(StatesGroup):
     name = State()
     grade = State()
-
-class StudentDelete(StatesGroup):
-    id = State()

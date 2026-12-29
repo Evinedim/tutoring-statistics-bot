@@ -1,12 +1,14 @@
 from aiogram import Router, F
 from aiogram.filters import Command
-from aiogram.types import Message
+from aiogram.types import Message, CallbackQuery
 from aiogram.fsm.context import FSMContext
 from pydantic import ValidationError
 
-from bot.keyboards import get_student_menu_kb
-from bot.api_client import ApiClient, ApiError
-from bot.states import StudentCreate, StudentDelete
+from bot.keyboards import (
+    get_student_menu_kb, StudentCallback, get_students_inline_kb, get_process_student_inline_kb
+)
+from bot.api_client import ApiClient
+from bot.states import StudentCreate
 from bot.schemas import StudentCreate as Student
 
 
@@ -17,7 +19,7 @@ async def students(message: Message):
     await message.answer("...", reply_markup=get_student_menu_kb())
 
 
-@router.message(F.text == "Добавить")
+@router.message(F.text == "Добавить ученика")
 async def create_student(message: Message, state: FSMContext):
     await message.answer("Как зовут ученика?")
     await state.set_state(StudentCreate.name)
@@ -47,21 +49,34 @@ async def get_grade(message: Message, api: ApiClient, state: FSMContext):
 @router.message(F.text == "Мои ученики")
 async def get_all_student(message: Message, api: ApiClient):
     response = await api.get_all_students(message.from_user.id)
-    await message.answer(f"{response}")
+    await message.answer("Ученики", reply_markup=get_students_inline_kb(response))
 
 
-@router.message(F.text == "Удалить")
-async def delete_student(message: Message, state: FSMContext):
-    await message.answer("Какой ID у ученика?")
-    await state.set_state(StudentDelete.id)
+@router.callback_query(StudentCallback.filter(F.action == "process_student"))
+async def student_click(callback: CallbackQuery, callback_data: StudentCallback):
+    student_id = callback_data.id
 
-@router.message(StudentDelete.id, F.text)
-async def get_id(message: Message, api: ApiClient, state: FSMContext):
-    try:
-        student_id = int(message.text)
-        await api.delete_student(message.from_user.id, student_id)
-        await message.answer(f"Ученик с ID = {student_id} удалён.")
-    except (ValueError, ApiError):
-        await message.answer("Данные введены некорретно! Попробуйте ещё раз.")
+    for row in callback.message.reply_markup.inline_keyboard:
+        for button in row:
+            if callback.data == button.callback_data:
+                student = button.text
 
-    await state.clear()
+    await callback.message.answer(
+        "...", 
+        reply_markup=get_process_student_inline_kb(student_id)
+    )
+    await callback.answer()
+
+    if callback.message:
+        await callback.message.edit_text(student)
+
+
+@router.callback_query(StudentCallback.filter(F.action == "delete_student"))
+async def delete_student(callback: CallbackQuery, callback_data: StudentCallback, api: ApiClient):
+    student_id = callback_data.id
+
+    await api.delete_student(callback.from_user.id, student_id)
+    await callback.answer()
+
+    if callback.message:
+        await callback.message.edit_text("Ученик удалён.")
