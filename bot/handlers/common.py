@@ -1,5 +1,5 @@
 from aiogram import Router, F
-from aiogram.filters import Command
+from aiogram.filters import Command, StateFilter
 from aiogram.types import Message
 from aiogram.fsm.context import FSMContext
 from pydantic import ValidationError
@@ -44,4 +44,9 @@ async def get_discipline(message: Message, state: FSMContext, api: ApiClient):
     except ValidationError:
         await message.answer("Данные введены некорретно! Попробуйте ещё раз.")
 
+    await state.clear()
+
+
+@router.message(Command("cancel"), StateFilter("*"))
+async def cancel(message: Message, state: FSMContext):
     await state.clear()
