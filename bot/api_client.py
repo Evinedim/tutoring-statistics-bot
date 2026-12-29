@@ -42,6 +42,14 @@ class ApiClient:
         )
         return response.json()
 
+    async def update_student(self, telegram_id: int, student_id: int, student: StudentCreate):
+        response = await self._client.put(
+            f"/students/{student_id}", json=student.model_dump(), headers={"X-Telegram-Id": str(telegram_id)}
+        )
+        if response.status_code == 404:
+            raise ApiError(response.status_code, response.text)
+        return response.json()
+
     async def delete_student(self, telegram_id: int, student_id: int):
         response = await self._client.delete(
             f"/students/{student_id}", headers={"X-Telegram-Id": str(telegram_id)}

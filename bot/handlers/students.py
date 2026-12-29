@@ -8,7 +8,7 @@ from bot.keyboards import (
     get_student_menu_kb, StudentCallback, get_students_inline_kb, get_process_student_inline_kb
 )
 from bot.api_client import ApiClient
-from bot.states import StudentCreate
+from bot.states import StudentCreate, StudentUpdate
 from bot.schemas import StudentCreate as Student
 
 
@@ -35,11 +35,9 @@ async def get_grade(message: Message, api: ApiClient, state: FSMContext):
     data = await state.get_data()
 
     try:
-        student = Student(
-            name=data["name"], grade=message.text
-        )
+        student = Student(name=data["name"], grade=message.text)
         await api.create_student(message.from_user.id, student)
-        await message.answer("Готово. Ученик создан!")
+        await message.answer("Ученик создан.")
     except ValidationError:
         await message.answer("Данные введены некорретно! Попробуйте ещё раз.")
 
@@ -80,3 +78,33 @@ async def delete_student(callback: CallbackQuery, callback_data: StudentCallback
 
     if callback.message:
         await callback.message.edit_text("Ученик удалён.")
+
+
+@router.callback_query(StudentCallback.filter(F.action == "change_student"))
+async def change_student(callback: CallbackQuery, callback_data: StudentCallback, state: FSMContext):
+    await state.update_data(student_id=callback_data.id)
+
+    await callback.answer()
+
+    if callback.message:
+        await callback.message.edit_text("Как зовут ученика?")
+        await state.set_state(StudentUpdate.name)
+
+@router.message(StudentUpdate.name, F.text)
+async def update_name(message: Message, state: FSMContext):
+    await state.update_data(name=message.text)
+    await message.answer("В каком он классе?")
+    await state.set_state(StudentUpdate.grade)
+
+@router.message(StudentUpdate.grade, F.text)
+async def update_grade(message: Message, api: ApiClient, state: FSMContext):
+    data = await state.get_data()
+
+    try:
+        student = Student(name=data["name"], grade=message.text)
+        await api.update_student(message.from_user.id, data["student_id"], student)
+        await message.answer("Ученик изменён.")
+    except ValidationError:
+        await message.answer("Данные введены некорретно! Попробуйте ещё раз.")
+        
+    await state.clear()

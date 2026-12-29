@@ -9,3 +9,7 @@ class Registration(StatesGroup):
 class StudentCreate(StatesGroup):
     name = State()
     grade = State()
+
+class StudentUpdate(StatesGroup):
+    name = State()
+    grade = State()
